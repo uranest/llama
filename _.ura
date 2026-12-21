@@ -12,6 +12,7 @@ use "@/cstd"
     use "./bindings"
     use "./conn"
 @else:
+    io::err("llama: library not found\n")
     struct Llama:
         model i8[]
         ctx i8[]

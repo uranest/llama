@@ -1,14 +1,43 @@
-LLAMA ?= /tmp/llama.cpp
-INC    := -I$(LLAMA)/include -I$(LLAMA)/ggml/include
-LIB    := $(LLAMA)/build/bin
+# llama
+NAME     := llama
+HAS      := llama llamaura
+COPY     := llama ggml llamaura
+APT      := cmake g++ git
+DNF      := cmake gcc-c++ git
+PACMAN   := cmake gcc git
+ZYPPER   := cmake gcc-c++ git
+APK      := cmake g++ git
+BREW     := cmake
+CHOCO    := cmake
+WINGET   := Kitware.CMake
+SCOOP    := cmake
+INSTALL  := llama
+OPTIONAL := 0
+LLAMA    ?= /tmp/llama.cpp
+OSNOTE   := linux macos windows, every arch
 
-.PHONY: native clean
+# Native C libraries for this ura package.
+#   make / make native   install the C library if it is missing
+#   make check           report os, arch, and whether the library is present
+#   make clean           drop ./native copies
+
+.PHONY: all native check clean help
+
+all: native
+
+help:
+	@echo "make         install the C library if it is missing ($(OSNOTE))"
+	@echo "make check   report os, arch, and whether the library is present"
+	@echo "make clean   remove ./native copies"
 
 native:
-	mkdir -p native
-	cc -shared -fPIC -O2 native/abi.c $(INC) -L$(LIB) -lllama \
-	  -Wl,-soname,libllamaura.so -Wl,-rpath,$(LIB) \
-	  -o native/libllamaura.so
+	@HAS="$(HAS)" APT="$(APT)" DNF="$(DNF)" PACMAN="$(PACMAN)" ZYPPER="$(ZYPPER)" \
+	 APK="$(APK)" BREW="$(BREW)" CHOCO="$(CHOCO)" WINGET="$(WINGET)" SCOOP="$(SCOOP)" \
+	 COPY="$(COPY)" NAME="$(NAME)" INSTALL="$(INSTALL)" OPTIONAL="$(OPTIONAL)" \
+	 LLAMA="$(LLAMA)" LIBDIRS="$(LIBDIRS)" sh "$(CURDIR)/native.sh"
+
+check:
+	@HAS="$(HAS)" CHECK=1 NAME="$(NAME)" LLAMA="$(LLAMA)" LIBDIRS="$(LIBDIRS)" sh "$(CURDIR)/native.sh"
 
 clean:
-	rm -f native/libllamaura.so check
+	rm -rf native/*.so native/*.so.* native/*.dylib native/*.dll native/*.a native/*.lib

@@ -74,13 +74,14 @@ conn/ask.ura
 native/abi.c
 ```
 
-## Build
+## Native library
 
 ```
-make native
+make          # clone and build llama.cpp if needed, then libllamaura, any OS and arch
+make check
 ```
 
-Needs `libllama` and the `llamaura` ABI library. Point `URA_LIBC` at the folders that hold them.
+Needs `libllama` and the `llamaura` ABI library. `make` writes them into `./native`. Point `URA_LIBC` at that folder.
 
 ## Install
 
