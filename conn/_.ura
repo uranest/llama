@@ -1,0 +1,44 @@
+struct Llama:
+    model i8[]
+    ctx i8[]
+    vocab i8[]
+    sampler i8[]
+    batch i8[]
+
+    use "./open"
+    use "./ask"
+
+operator = (left &Llama, right &Llama):
+    same bool = left.model == right.model
+    if same:
+        return
+    live bool = left.model != []
+    if live:
+        llama::llama_batch_ext_free(left.batch)
+        llama::llama_sampler_free(left.sampler)
+        llama::llama_free(left.ctx)
+        llama::llama_model_free(left.model)
+    left.model = right.model
+    left.ctx = right.ctx
+    left.vocab = right.vocab
+    left.sampler = right.sampler
+    left.batch = right.batch
+    right.model = []
+    right.ctx = []
+    right.vocab = []
+    right.sampler = []
+    right.batch = []
+
+operator clean(mind &Llama):
+    empty bool = mind.model == []
+    if empty:
+        return
+    llama::llama_batch_ext_free(mind.batch)
+    llama::llama_sampler_free(mind.sampler)
+    llama::llama_free(mind.ctx)
+    llama::llama_model_free(mind.model)
+    mind.model = []
+    mind.ctx = []
+    mind.vocab = []
+    mind.sampler = []
+    mind.batch = []

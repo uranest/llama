@@ -1,0 +1,41 @@
+use "@/core"
+use "@/llama"
+use "@/test"
+
+match Llama::open("/tmp/ura-models/missing.gguf"):
+    case fail(_):
+        test::same("missing", "fail", "fail")
+    case pending():
+        test::fail("missing", "pending")
+    case ok(_):
+        test::fail("missing", "opened")
+
+mind Llama = match Llama::open("/tmp/ura-models/model.gguf"):
+             case fail(e):
+                 test::fail("open", e.trim())
+                 return test::finish()
+             case pending():
+                 test::fail("open", "pending")
+                 return test::finish()
+             case ok(got):
+                 got
+
+test::check("ready", mind.ready())
+
+match mind.ask("Say hello in one short sentence.", 24):
+    case fail(e):
+        test::fail("ask", e.trim())
+    case pending():
+        test::fail("ask", "pending")
+    case ok(text):
+        test::check("ask", text.size > 0)
+
+match mind.close():
+    case fail(e):
+        test::fail("close", e.trim())
+    case pending():
+        test::fail("close", "pending")
+    case ok():
+        test::same("close", "ok", "ok")
+
+return test::finish()

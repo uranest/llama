@@ -1,0 +1,31 @@
+link "llama"
+link "llamaura"
+
+mod llama:
+    DECODE i32 = 1
+
+    proto llama_backend_init() void
+    proto llama_backend_free() void
+    proto llama_model_free(model i8[]) void
+    proto llama_model_get_vocab(model i8[]) i8[]
+    proto llama_free(ctx i8[]) void
+    proto llama_get_memory(ctx i8[]) i8[]
+    proto llama_memory_clear(mem i8[], data bool) void
+    proto llama_tokenize(vocab i8[], text char[], textLen i32, tokens i8[], nMax i32, addSpecial bool, parseSpecial bool) i32
+    proto llama_token_to_piece(vocab i8[], token i32, buf i8[], length i32, lstrip i32, special bool) i32
+    proto llama_vocab_is_eog(vocab i8[], token i32) bool
+    proto llama_batch_ext_init(ctx i8[]) i8[]
+    proto llama_batch_ext_free(batch i8[]) void
+    proto llama_batch_ext_clear(batch i8[]) void
+    proto llama_batch_ext_add_token(batch i8[], seq i32, id i32) i32
+    proto llama_batch_ext_set_pos(batch i8[], idx i32, pos &i32) bool
+    proto llama_batch_ext_set_output_logits(batch i8[], idx i32, value bool) bool
+    proto llama_process(ctx i8[], kind i32, batch i8[]) i32
+    proto llama_sampler_sample(smpl i8[], ctx i8[], idx i32) i32
+    proto llama_sampler_reset(smpl i8[]) void
+    proto llama_sampler_free(smpl i8[]) void
+
+mod llamaura:
+    proto llamaura_load(path char[]) i8[]
+    proto llamaura_context(model i8[]) i8[]
+    proto llamaura_sampler() i8[]

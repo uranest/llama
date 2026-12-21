@@ -1,0 +1,32 @@
+pub fn open(path String) Promise<Llama>:
+    llama::llama_backend_init()
+    model i8[] = llamaura::llamaura_load(path.chars())
+    if model == []:
+        return Promise::fail("llama: model failed\n")
+    ctx i8[] = llamaura::llamaura_context(model)
+    if ctx == []:
+        llama::llama_model_free(model)
+        return Promise::fail("llama: context failed\n")
+    vocab i8[] = llama::llama_model_get_vocab(model)
+    sampler i8[] = llamaura::llamaura_sampler()
+    batch i8[] = llama::llama_batch_ext_init(ctx)
+    mind Llama = {model: model, ctx: ctx, vocab: vocab, sampler: sampler, batch: batch}
+    return Promise::ok(mind)
+
+fn close() Status:
+    empty bool = self.model == []
+    if empty:
+        return Status::ok()
+    llama::llama_batch_ext_free(self.batch)
+    llama::llama_sampler_free(self.sampler)
+    llama::llama_free(self.ctx)
+    llama::llama_model_free(self.model)
+    self.model = []
+    self.ctx = []
+    self.vocab = []
+    self.sampler = []
+    self.batch = []
+    return Status::ok()
+
+fn ready() bool:
+    return self.model != [] and self.ctx != []

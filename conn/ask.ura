@@ -1,0 +1,94 @@
+fn tokenAt(buf i8[], index i32) i32:
+    at i32 = index * 4
+    b0 i32 = buf[at] as i32
+    b1 i32 = buf[at + 1] as i32
+    b2 i32 = buf[at + 2] as i32
+    b3 i32 = buf[at + 3] as i32
+    if b0 < 0:
+        b0 += 256
+    if b1 < 0:
+        b1 += 256
+    if b2 < 0:
+        b2 += 256
+    if b3 < 0:
+        b3 += 256
+    return b0 + (b1 << 8) + (b2 << 16) + (b3 << 24)
+
+fn ask(prompt String, maxTokens i32) Promise<String>:
+    if not self.ready():
+        return Promise::fail("llama: closed\n")
+    want i32 = maxTokens
+    if want < 8:
+        want = 8
+    if want > 256:
+        want = 256
+    llama::llama_memory_clear(llama::llama_get_memory(self.ctx), True)
+    llama::llama_sampler_reset(self.sampler)
+    nPrompt i32 = 0 - llama::llama_tokenize(self.vocab, prompt.chars(), prompt.size, [], 0, True, True)
+    if nPrompt <= 0:
+        return Promise::fail("llama: tokenize failed\n")
+    if nPrompt > 1024:
+        nPrompt = 1024
+    tokens i8[] = cstd::malloc((nPrompt * 4) as u64)
+    if tokens == []:
+        return Promise::fail("llama: out of memory\n")
+    got i32 = llama::llama_tokenize(self.vocab, prompt.chars(), prompt.size, tokens, nPrompt, True, True)
+    if got < 0:
+        cstd::free(tokens)
+        return Promise::fail("llama: tokenize failed\n")
+    nPrompt = got
+    nPos i32 = 0
+    left i32 = nPrompt
+    off i32 = 0
+    while left > 0:
+        chunk i32 = left
+        if chunk > 512:
+            chunk = 512
+        last bool = chunk == left
+        llama::llama_batch_ext_clear(self.batch)
+        i i32 = 0
+        while i < chunk:
+            id i32 = self.tokenAt(tokens, off + i)
+            at i32 = llama::llama_batch_ext_add_token(self.batch, 0, id)
+            pos i32 = nPos + i
+            llama::llama_batch_ext_set_pos(self.batch, at, &pos)
+            if last and i == chunk - 1:
+                llama::llama_batch_ext_set_output_logits(self.batch, at, True)
+            i += 1
+        if llama::llama_process(self.ctx, llama::DECODE, self.batch) != 0:
+            cstd::free(tokens)
+            return Promise::fail("llama: decode failed\n")
+        nPos += chunk
+        off += chunk
+        left -= chunk
+    cstd::free(tokens)
+
+    out String
+    piece i8[] = cstd::malloc(128)
+    if piece == []:
+        return Promise::fail("llama: out of memory\n")
+    n i32 = 0
+    while n < want:
+        id i32 = llama::llama_sampler_sample(self.sampler, self.ctx, -1)
+        if llama::llama_vocab_is_eog(self.vocab, id):
+            break
+        pn i32 = llama::llama_token_to_piece(self.vocab, id, piece, 128, 0, True)
+        if pn < 0:
+            break
+        i i32 = 0
+        while i < pn:
+            out.push(piece[i] as char)
+            i += 1
+        llama::llama_batch_ext_clear(self.batch)
+        at i32 = llama::llama_batch_ext_add_token(self.batch, 0, id)
+        pos i32 = nPos
+        llama::llama_batch_ext_set_pos(self.batch, at, &pos)
+        llama::llama_batch_ext_set_output_logits(self.batch, at, True)
+        if llama::llama_process(self.ctx, llama::DECODE, self.batch) != 0:
+            break
+        nPos += 1
+        if nPos >= 2040:
+            break
+        n += 1
+    cstd::free(piece)
+    return Promise::ok(out)
