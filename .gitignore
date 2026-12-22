@@ -11,3 +11,4 @@ native/*.so
 native/*.so.*
 native/*.dylib
 native/*.dll
+.cursor/
