@@ -17,8 +17,7 @@ mind Llama = match Llama::open("/tmp/ura-models/model.gguf"):
              case pending():
                  test::fail("open", "pending")
                  return test::finish()
-             case ok(got):
-                 got
+             case ok(got): got
 
 test::check("ready", mind.ready())
 
