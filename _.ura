@@ -12,33 +12,5 @@ use "@/cstd"
     use "./bindings"
     use "./conn"
 @else:
-    io::err("llama: library not found\n")
-    struct Llama:
-        model i8[]
-        ctx i8[]
-        vocab i8[]
-        sampler i8[]
-        batch i8[]
-
-        pub fn open(path String) Promise<Llama>:
-            return Promise::fail("llama: library not found\n")
-
-        fn close() Status:
-            return Status::ok()
-
-        fn ready() bool:
-            return False
-
-        fn ask(prompt String, maxTokens i32) Promise<String>:
-            return Promise::fail("llama: library not found\n")
-
-    operator = (left &Llama, right &Llama):
-        left.model = right.model
-        left.ctx = right.ctx
-        left.vocab = right.vocab
-        left.sampler = right.sampler
-        left.batch = right.batch
-
-    operator clean(mind &Llama):
-        mind.model = []
+    use "./missing"
 @end
