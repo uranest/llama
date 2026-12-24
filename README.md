@@ -24,12 +24,9 @@ use "@/llama"
 fn main() i32:
     mind Llama = match Llama::open("model.gguf"):
                  case fail(why):
-                     io::err(why.chars())
+                     io::fatal(why)
                      return 1
-                 case pending():
-                     return 1
-                 case ok(got):
-                     got
+                 case ok(got): got
 
     match mind.ask("Say hello in one short sentence.", 32):
         case fail(why):
